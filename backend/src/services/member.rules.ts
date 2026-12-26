@@ -89,6 +89,7 @@ export interface ResolvedMemberWrite {
 export interface MemberReferenceCounts {
   thanhVienLienKet: number;
   con: number;
+  thanhTich: number;
   suKien: number;
   phieuThu: number;
   phieuChi: number;
@@ -968,6 +969,7 @@ export function buildDeleteConflictMessage(
   const parts: string[] = [];
   if (refs.con > 0) parts.push(`${refs.con} con trực hệ`);
   if (refs.thanhVienLienKet > 0) parts.push(`${refs.thanhVienLienKet} thành viên liên kết`);
+  if (refs.thanhTich > 0) parts.push(`${refs.thanhTich} thành tích`);
   if (refs.suKien > 0) parts.push(`${refs.suKien} sự kiện`);
   if (refs.phieuThu > 0) parts.push(`${refs.phieuThu} phiếu thu quỹ`);
   if (refs.phieuChi > 0) parts.push(`${refs.phieuChi} phiếu chi quỹ`);

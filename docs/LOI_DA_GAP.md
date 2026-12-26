@@ -173,7 +173,15 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 | Y05 | Hai người lạ không thể đặt cây trùng tên | Tên cây phải duy nhất trên toàn hệ thống | Tên chỉ cần duy nhất trong các cây của cùng một chủ |
 | Y06 | Người ngoài họ được mời chỉ xem vẫn thấy địa chỉ, ngày sinh người còn sống | Chỉ ẩn với người xem cây công khai | Ẩn cả với người được mời quyền Xem mà không gắn với ai trong cây; ẩn luôn lễ mừng thọ vì lộ năm sinh |
 
-## 11. Lưu ý khi nâng cấp
+## 11. Đợt 9: ba lỗi nghiệp vụ tìm thấy khi tập trả lời câu hỏi demo
+
+| Mã | Lỗi | Nguyên nhân | Cách sửa |
+| :--- | :--- | :--- | :--- |
+| Z01 | Con của bác mà nhỏ tuổi hơn thì bị gọi là "Em họ"; anh họ của cha mà nhỏ tuổi hơn cha thì bị gọi là "Chú" | Vai trong họ được so bằng tuổi của chính hai người | So theo người đứng đầu hai nhánh, tức là anh chị em ruột ở đời ngay dưới tổ tiên chung. Anh chị em ruột vẫn so tuổi |
+| Z02 | Mất ngày 30 âm, năm nào tháng đó chỉ có 29 ngày thì giỗ bị đẩy sang mùng 1 tháng sau | Đổi âm sang dương luôn cộng đủ 30 ngày | Tháng thiếu thì lấy ngày cuối tháng (29) |
+| Z03 | Xóa người chỉ có thành tích vẫn được và mất luôn thành tích, dù hộp xóa ghi phải xóa thành tích trước | Kiểm tra trước khi xóa không đếm thành tích | Còn thành tích thì không cho xóa, thông báo ghi rõ số thành tích |
+
+## 12. Lưu ý khi nâng cấp
 
 - Sau migration `share_trees`, mọi cây đang có đều thành riêng tư. Chủ cây vào Quản lý đa phả hệ, bấm Chia sẻ để mời người hoặc bật công khai cho khách xem.
 
@@ -182,7 +190,7 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 - File sao lưu tạo trước đợt 2 vẫn khôi phục được: tham số nhận ngày áp dụng mặc định 01/01/2025, phiếu thưởng cũ được gắn với thành tích khi khớp duy nhất theo người nhận và định mức.
 - Bản sao lưu trên máy chủ nằm trong `BACKUP_DIR` và có chứa mật khẩu đã băm, nên không đưa thư mục này lên Git.
 
-## 12. Chưa làm
+## 13. Chưa làm
 
 - Báo cáo ghi ASP.NET và SQL Server, còn code dùng Express và SQLite. Nhóm cần chọn sửa báo cáo hay sửa code.
 - Chưa lưu ảnh chân dung thành viên.

@@ -168,6 +168,65 @@ test('G13: họ bên bà, tuổi không phân định được và người chư
   assert.equal(title('Tôi', 'Người lạ 2'), 'Bà');
 });
 
+test('Vai trong họ xét theo nhánh trên: con bác là anh chị dù sinh sau, anh họ của cha là Bác', () => {
+  const person = (
+    maThanhVien: string,
+    maCha: string | null,
+    doi: number,
+    namSinh: number,
+    gioiTinh = 'Nam'
+  ): KinshipMember => ({
+    maThanhVien,
+    maCayGiaPha: 'T',
+    maThanhVienCu: maCha,
+    maLoaiQuanHe: maCha ? 'LQH01' : null,
+    maCha,
+    maMe: null,
+    ngayPhatSinh: `${namSinh}-01-01`,
+    hoTen: maThanhVien,
+    gioiTinh,
+    ngayGioSinh: `${namSinh}-01-01T00:00`,
+    maQueQuan: '',
+    maNgheNghiep: '',
+    diaChi: '',
+    doi,
+    trangThai: 'Còn sống',
+  });
+  const members = [
+    person('Tổ', null, 1, 1920),
+    person('Bác cả', 'Tổ', 2, 1945),
+    person('Chú út', 'Tổ', 2, 1955),
+    person('Con bác', 'Bác cả', 3, 1990),
+    person('Con gái bác', 'Bác cả', 3, 1992, 'Nữ'),
+    person('Con chú', 'Chú út', 3, 1980),
+    person('Vợ con bác', null, 3, 1994, 'Nữ'),
+    person('Cháu bác', 'Con bác', 4, 2015),
+    person('Cháu chú', 'Con chú', 4, 2005),
+    person('Chắt chú', 'Cháu chú', 5, 2025),
+  ];
+  Object.assign(members[6], { maThanhVienCu: 'Con bác', maLoaiQuanHe: 'LQH02' });
+  const relations = [
+    { maLoaiQuanHe: 'LQH01', tenLoaiQuanHe: 'Con' },
+    { maLoaiQuanHe: 'LQH02', tenLoaiQuanHe: 'Vợ/Chồng' },
+  ];
+  const find = (id: string) => members.find((m) => m.maThanhVien === id)!;
+  const title = (caller: string, target: string) =>
+    analyzeKinship(find(caller), find(target), members, [], relations)?.aCallsB;
+
+  assert.equal(title('Con chú', 'Con bác'), 'Anh họ');
+  assert.equal(title('Con chú', 'Con gái bác'), 'Chị họ');
+  assert.equal(title('Con bác', 'Con chú'), 'Em họ');
+  assert.equal(title('Con chú', 'Vợ con bác'), 'Chị dâu');
+  assert.equal(title('Cháu chú', 'Cháu bác'), 'Anh họ');
+  assert.equal(title('Cháu chú', 'Con bác'), 'Bác trai');
+  assert.equal(title('Cháu chú', 'Vợ con bác'), 'Bác gái');
+  assert.equal(title('Cháu bác', 'Con chú'), 'Chú');
+  assert.equal(title('Chắt chú', 'Con bác'), 'Ông bác');
+  // Anh em ruột vẫn so tuổi
+  assert.equal(title('Con bác', 'Con gái bác'), 'Em gái');
+  assert.equal(title('Con gái bác', 'Con bác'), 'Anh trai');
+});
+
 test('POST /api/trees/:treeId/kinship/resolve rejects same member, cross-tree pair, and enforces RBAC', async () => {
   const same = await resolveApi('CGP01', 'TV015', 'TV015');
   assert.equal(same.status, 400);

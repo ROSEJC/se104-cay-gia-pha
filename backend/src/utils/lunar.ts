@@ -196,7 +196,9 @@ export function lunarToSolar(
   }
   const k = intPart(0.5 + (a11 - 2415021.076998695) / 29.530588853);
   const monthStart = getNewMoonDay(k + off, VN_TIMEZONE);
-  return jdToDate(monthStart + lunarDay - 1);
+  // Tháng thiếu chỉ có 29 ngày: ngày 30 lấy ngày cuối tháng, không tràn sang mùng 1 tháng sau
+  const monthLength = getNewMoonDay(k + off + 1, VN_TIMEZONE) - monthStart;
+  return jdToDate(monthStart + Math.min(lunarDay, monthLength) - 1);
 }
 
 export function solarIsoToLunar(isoDate: string): LunarDate | null {

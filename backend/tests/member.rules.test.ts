@@ -528,6 +528,7 @@ test('buildDeleteConflictMessage summarizes all blocking references', () => {
     buildDeleteConflictMessage(baseMembers[0], {
       con: 0,
       thanhVienLienKet: 0,
+      thanhTich: 0,
       suKien: 0,
       phieuThu: 0,
       phieuChi: 0,
@@ -538,12 +539,14 @@ test('buildDeleteConflictMessage summarizes all blocking references', () => {
   const msg = buildDeleteConflictMessage(baseMembers[0], {
     con: 2,
     thanhVienLienKet: 1,
+    thanhTich: 3,
     suKien: 1,
     phieuThu: 0,
     phieuChi: 1,
   });
   assert.ok(msg?.includes('2 con trực hệ'));
   assert.ok(msg?.includes('1 thành viên liên kết'));
+  assert.ok(msg?.includes('3 thành tích'));
   assert.ok(msg?.includes('1 sự kiện'));
   assert.ok(msg?.includes('1 phiếu chi quỹ'));
 });

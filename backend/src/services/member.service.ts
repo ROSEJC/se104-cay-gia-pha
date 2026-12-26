@@ -228,7 +228,7 @@ export async function deleteMemberById(memberId: string): Promise<{
       });
     }
 
-    const [con, thanhVienLienKet, suKien, phieuThu, phieuChi] = await Promise.all([
+    const [con, thanhVienLienKet, thanhTich, suKien, phieuThu, phieuChi] = await Promise.all([
       tx.thanhVien.count({
         where: {
           maThanhVien: { not: memberId },
@@ -241,6 +241,7 @@ export async function deleteMemberById(memberId: string): Promise<{
           maThanhVienCu: memberId,
         },
       }),
+      tx.ghiNhanThanhTich.count({ where: { maThanhVien: memberId } }),
       tx.suKien.count({
         where: {
           OR: [{ maNhanVatChinh: memberId }, { maNguoiChuTri: memberId }],
@@ -261,6 +262,7 @@ export async function deleteMemberById(memberId: string): Promise<{
     const references: MemberReferenceCounts = {
       con,
       thanhVienLienKet,
+      thanhTich,
       suKien,
       phieuThu,
       phieuChi,

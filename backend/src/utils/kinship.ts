@@ -150,6 +150,23 @@ function isOlder(a: KinshipMember, b: KinshipMember): boolean {
   return a.ngayGioSinh < b.ngayGioSinh;
 }
 
+/** Người đứng đầu nhánh: con của tổ tiên chung trên đường xuống người đang xét. */
+function branchHead<T extends KinshipMember>(path: T[]): T {
+  return path[Math.max(path.length - 2, 0)];
+}
+
+/**
+ * Vai trên trong họ xét theo người đứng đầu hai nhánh, không theo tuổi của chính hai người:
+ * con của bác là anh, chị dù sinh sau. Hai nhánh không phân định được thì mới so tuổi hai người.
+ */
+function isSeniorByBranch(targetPath: KinshipMember[], callerPath: KinshipMember[]): boolean {
+  const targetHead = branchHead(targetPath);
+  const callerHead = branchHead(callerPath);
+  if (isOlder(targetHead, callerHead)) return true;
+  if (isOlder(callerHead, targetHead)) return false;
+  return isOlder(targetPath[0], callerPath[0]);
+}
+
 /** Danh xưng theo vai lớn hơn hoặc nhỏ hơn người đối chiếu; ngày sinh không phân định được thì nêu cả hai. */
 function bySeniority(
   target: KinshipMember,
@@ -164,28 +181,31 @@ function bySeniority(
 }
 
 /**
- * Bề trên cách 2 đời ngoài trực hệ: đối chiếu với ông hoặc bà ruột (`grandparent`) của người gọi.
- * `anchor` là người có họ với ông bà đó: chính người được gọi, hoặc vợ/chồng của họ khi là dâu rể.
+ * Bề trên cách 2 đời ngoài trực hệ: đối chiếu với ông hoặc bà ruột của người gọi (`callerPath[2]`).
+ * `targetPath` bắt đầu từ người có họ với ông bà đó: chính người được gọi, hoặc vợ/chồng của họ khi là dâu rể.
  */
 function grandElderTitle(
   target: KinshipMember,
-  anchor: KinshipMember,
-  grandparent: KinshipMember | undefined
+  targetPath: KinshipMember[],
+  callerPath: KinshipMember[]
 ): string {
   const isMale = target.gioiTinh === 'Nam';
-  const isInLaw = target.maThanhVien !== anchor.maThanhVien;
+  const isInLaw = target.maThanhVien !== targetPath[0].maThanhVien;
+  const grandparent: KinshipMember | undefined = callerPath[2];
+  const targetHead = branchHead(targetPath);
+  const callerHead = branchHead(callerPath);
   if (grandparent?.gioiTinh === 'Nữ') {
     if (isInLaw) return isMale ? 'Ông dượng' : 'Bà mợ';
     return isMale ? 'Ông cậu' : 'Bà dì';
   }
   if (isInLaw) {
     return isMale
-      ? bySeniority(anchor, grandparent, 'Ông bác', 'Ông dượng')
-      : bySeniority(anchor, grandparent, 'Bà bác', 'Bà thím');
+      ? bySeniority(targetHead, callerHead, 'Ông bác', 'Ông dượng')
+      : bySeniority(targetHead, callerHead, 'Bà bác', 'Bà thím');
   }
   return isMale
-    ? bySeniority(anchor, grandparent, 'Ông bác', 'Ông chú')
-    : bySeniority(anchor, grandparent, 'Bà bác', 'Bà cô');
+    ? bySeniority(targetHead, callerHead, 'Ông bác', 'Ông chú')
+    : bySeniority(targetHead, callerHead, 'Bà bác', 'Bà cô');
 }
 
 /** Chưa rõ tổ tiên chung: gọi theo số đời, bề trên một đời thì so tuổi với cha hoặc mẹ người gọi. */
@@ -346,7 +366,6 @@ export function analyzeKinship<T extends KinshipMember>(
   const inferTitle = (
     callerAnchor: T,
     target: T,
-    targetAnchor: T,
     callerPath: T[],
     targetPath: T[],
     diff: number,
@@ -358,7 +377,7 @@ export function analyzeKinship<T extends KinshipMember>(
 
     // Same generation (diff === 0)
     if (diff === 0) {
-      const targetSenior = isOlder(targetAnchor, callerAnchor);
+      const targetSenior = isSeniorByBranch(targetPath, callerPath);
 
       if (callerDist === 1 && targetDist === 1 && !callerViaSpouse && !targetViaSpouse) {
         // Full siblings
@@ -451,17 +470,16 @@ export function analyzeKinship<T extends KinshipMember>(
       const isMaternalCaller = callerParent
         ? callerParent.gioiTinh === 'Nữ'
         : branch === 'Ngang hàng Ngoại';
-      const targetOlderThanParent = callerParent
-        ? isOlder(targetAnchor, callerParent)
-        : false;
+      // Anh họ của cha vẫn là Bác dù ít tuổi hơn cha, vì so theo nhánh
+      const targetAboveParent = isOlder(branchHead(targetPath), branchHead(callerPath));
 
       if (targetViaSpouse) {
         if (target.gioiTinh === 'Nữ') {
           if (isMaternalCaller) return 'Mợ';
-          return targetOlderThanParent ? 'Bác gái' : 'Thím';
+          return targetAboveParent ? 'Bác gái' : 'Thím';
         }
         if (isMaternalCaller) return 'Dượng';
-        return targetOlderThanParent ? 'Bác trai' : 'Dượng';
+        return targetAboveParent ? 'Bác trai' : 'Dượng';
       }
       if (isMaternalCaller) {
         return (
@@ -473,7 +491,7 @@ export function analyzeKinship<T extends KinshipMember>(
       if (customPaternal && !customPaternal.includes('/')) {
         return customPaternal;
       }
-      if (targetOlderThanParent) {
+      if (targetAboveParent) {
         return target.gioiTinh === 'Nam' ? 'Bác trai' : 'Bác gái (Cô cả)';
       }
       return target.gioiTinh === 'Nam' ? 'Chú' : 'Cô';
@@ -484,7 +502,7 @@ export function analyzeKinship<T extends KinshipMember>(
       return 'Cháu';
     }
 
-    if (diff === -2) return grandElderTitle(target, targetAnchor, callerPath[2]);
+    if (diff === -2) return grandElderTitle(target, targetPath, callerPath);
 
     if (diff === 2) {
       return 'Cháu (cách 2 đời)';
@@ -504,7 +522,6 @@ export function analyzeKinship<T extends KinshipMember>(
   const aCallsB = inferTitle(
     chosenA,
     memberB,
-    chosenB,
     pathA,
     pathB,
     diffAB,
@@ -514,7 +531,6 @@ export function analyzeKinship<T extends KinshipMember>(
   const bCallsA = inferTitle(
     chosenB,
     memberA,
-    chosenA,
     pathB,
     pathA,
     diffBA,

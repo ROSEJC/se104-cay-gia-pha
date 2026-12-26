@@ -359,3 +359,34 @@ test('G09: ghi nhận kết thúc thì chuyển người chủ trì, gỡ lễ m
     /còn sống/
   );
 });
+
+test('Còn thành tích thì không xóa được thành viên; xóa thành tích trước thì được', async () => {
+  const created = await call('POST', `${TREE}/members`, {
+    maThanhVienCu: 'TV012',
+    maLoaiQuanHe: 'LQH01',
+    maChaMeConLai: 'TV013',
+    ngayPhatSinh: '2015-03-02',
+    hoTen: 'Nguyễn Minh Thử',
+    gioiTinh: 'Nam',
+    ngayGioSinh: '2015-03-02T08:00',
+    maQueQuan: 'QQ01',
+    maNgheNghiep: 'NN01',
+    diaChi: '',
+  });
+  assert.equal(created.status, 201, created.message);
+  const id = created.data.maThanhVien;
+  const achievement = await call('POST', `${TREE}/achievements`, {
+    maThanhVien: id,
+    maLoaiThanhTich: 'LTT01',
+    ngayPhatSinh: '2024-06-01',
+    noiDungThanhTich: 'Học sinh giỏi',
+  });
+  assert.equal(achievement.status, 201, achievement.message);
+
+  const blocked = await call('DELETE', `/members/${id}`);
+  assert.equal(blocked.status, 409);
+  assert.match(blocked.message, /1 thành tích/);
+  const url = `${TREE}/achievements/${achievement.data.maGhiNhan}`;
+  assert.equal((await call('DELETE', url)).status, 200, 'Thành tích vẫn còn');
+  assert.equal((await call('DELETE', `/members/${id}`)).status, 200);
+});

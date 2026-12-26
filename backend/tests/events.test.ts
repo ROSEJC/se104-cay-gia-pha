@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import test, { after, before } from 'node:test';
 import {
   getNextAnniversaryInfo as backendNextAnniversary,
+  lunarToSolar,
   parseIsoToLocalDate,
   solarDateForLunarInYear,
   solarIsoToLunar,
+  solarToLunar,
 } from '../src/utils/lunar.js';
 import {
   getNextAnniversaryInfo as frontendNextAnniversary,
+  lunarToSolar as frontendLunarToSolar,
   solarIsoToLunar as frontendSolarIsoToLunar,
 } from '../../src/utils/lunar.js';
 import {
@@ -50,6 +53,25 @@ test('Lunar calendar conversion matches frontend utility including year-boundary
   const feNext = frontendNextAnniversary(15, 12, janRef);
   assert.deepEqual(beNext, feNext);
   assert.ok(beNext.daysRemaining >= 0 && beNext.daysRemaining <= 30);
+});
+
+test('Giỗ ngày 30 âm lịch rơi vào ngày 29 khi tháng thiếu, không tràn sang mùng 1', () => {
+  let shortMonths = 0;
+  for (let year = 2020; year <= 2045; year++) {
+    for (const month of [1, 6, 12]) {
+      const solar = lunarToSolar(30, month, year);
+      assert.deepEqual(solar, frontendLunarToSolar(30, month, year));
+      const back = solarToLunar(solar.day, solar.month, solar.year);
+      assert.equal(back.month, month, `30/${month}/${year} phải còn trong tháng ${month}`);
+      const next = new Date(Date.UTC(solar.year, solar.month - 1, solar.day + 1));
+      const nextLunar = solarToLunar(next.getUTCDate(), next.getUTCMonth() + 1, next.getUTCFullYear());
+      assert.equal(nextLunar.day, 1, 'phải là ngày cuối tháng');
+      if (back.day === 29) shortMonths++;
+    }
+  }
+  assert.ok(shortMonths > 0);
+  // Tháng Chạp Ất Tỵ thiếu: giỗ 30 tháng Chạp là 29 Tết, 16/02/2026
+  assert.equal(solarDateForLunarInYear(30, 12, 2026), '2026-02-16');
 });
 
 test('GET /api/trees/:treeId/events respects RBAC, filters, and 404 for unknown tree', async () => {
