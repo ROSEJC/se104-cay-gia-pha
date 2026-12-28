@@ -175,7 +175,8 @@ const ProfilePanel: React.FC<ProfileProps> = ({ memberId, onClose, onOpenMember 
               hoTen={member.hoTen}
               gioiTinh={member.gioiTinh}
               trangThai={member.trangThai}
-              size="lg"
+              anh={member.anhChanDung}
+              size={member.anhChanDung ? 'xl' : 'lg'}
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -360,6 +361,13 @@ const ProfilePanel: React.FC<ProfileProps> = ({ memberId, onClose, onOpenMember 
         subtitle={member.hoTen}
         criteria={[`Cây gia phả: ${activeTree?.tenCayGiaPha}`]}
       >
+        {member.anhChanDung && (
+          <img
+            src={member.anhChanDung}
+            alt=""
+            style={{ width: '30mm', height: '30mm', margin: '0 0 3mm auto' }}
+          />
+        )}
         <table className="print-table">
           <tbody>
             <tr>

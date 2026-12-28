@@ -14,13 +14,19 @@ export const AncestralAvatar: React.FC<{
   gioiTinh: GioiTinh;
   trangThai: TrangThaiThanhVien;
   isSpouse?: boolean;
-  size?: 'sm' | 'md' | 'lg';
-}> = ({ hoTen, gioiTinh, trangThai, isSpouse = false, size = 'sm' }) => {
+  /** Ảnh chân dung; không có thì hiện chữ cái đầu của tên. */
+  anh?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+}> = ({ hoTen, gioiTinh, trangThai, isSpouse = false, anh, size = 'sm' }) => {
   const initial = getVietnameseGivenInitial(hoTen);
   const deceased = trangThai === 'Đã mất';
 
-  const dims =
-    size === 'lg' ? 'h-12 w-12 text-lg' : size === 'md' ? 'h-9 w-9 text-sm' : 'h-7 w-7 text-sm';
+  const dims = {
+    sm: 'h-7 w-7 text-sm',
+    md: 'h-9 w-9 text-sm',
+    lg: 'h-12 w-12 text-lg',
+    xl: 'h-20 w-20 text-3xl',
+  }[size];
 
   const toneClass = deceased
     ? 'bg-carved text-panel'
@@ -34,7 +40,7 @@ export const AncestralAvatar: React.FC<{
       style={{ clipPath: CARVED_SEAL[variantOf(hoTen)] }}
       aria-hidden="true"
     >
-      {initial}
+      {anh ? <img src={anh} alt="" className="h-full w-full object-cover" /> : initial}
     </div>
   );
 };

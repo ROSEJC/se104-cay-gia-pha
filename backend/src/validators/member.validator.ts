@@ -9,6 +9,19 @@ const nullableIdSchema = z
   .nullable()
   .optional();
 
+/** Trình duyệt đã thu ảnh về khoảng 10–30 KB; giới hạn này chặn ảnh gốc gửi thẳng lên. */
+const MAX_PHOTO_LENGTH = 150_000;
+
+/** Ảnh JPEG dạng data URL (base64 của JPEG luôn bắt đầu bằng /9j/), hoặc rỗng để bỏ ảnh. */
+const photoSchema = z
+  .string()
+  .max(MAX_PHOTO_LENGTH, 'Ảnh chân dung quá lớn. Vui lòng chọn ảnh khác.')
+  .regex(
+    /^(data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2})?$/,
+    'Ảnh chân dung không đúng định dạng.'
+  )
+  .optional();
+
 export const createMemberSchema = z.object({
   hoTen: personName,
   gioiTinh: z.enum(['Nam', 'Nữ'], {
@@ -41,6 +54,7 @@ export const createMemberSchema = z.object({
   maChaMeConLai: nullableIdSchema,
   maCha: nullableIdSchema,
   maMe: nullableIdSchema,
+  anhChanDung: photoSchema,
 });
 
 export const updateMemberSchema = z
@@ -65,6 +79,8 @@ export const updateMemberSchema = z
     maChaMeConLai: nullableIdSchema,
     maCha: nullableIdSchema,
     maMe: nullableIdSchema,
+    anhChanDung: photoSchema,
+    phienBan: z.number().int().positive().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Vui lòng cung cấp ít nhất một trường thông tin cần cập nhật.',

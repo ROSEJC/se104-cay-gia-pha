@@ -14,15 +14,18 @@ import {
   isChildRelationCode,
   resolveAnchorSelection,
 } from '../utils/admitSelection';
-import { foldText, formatDateVN, isValidDateInput, todayIso } from '../utils/format';
+import { foldText, formatDateTimeVN, formatDateVN, isValidDateInput, todayIso } from '../utils/format';
 import { checkDate, collectErrors, requireText, type FieldErrors } from '../utils/validate';
-import { guardUnsaved } from '../utils/unsaved';
+import { guardUnsaved, hasUnsaved } from '../utils/unsaved';
 import { focusFirstField, revealForm } from '../utils/revealForm';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { showSuccess } from '../utils/feedback';
+import { MemberConflictDialog, type ConflictRow } from '../components/MemberConflictDialog';
+import { AncestralAvatar } from '../components/ui/ArchivalComponents';
 import { DateInput } from '../components/ui/DateInput';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm } from '../components/ui/Field';
+import { PhotoField } from '../components/ui/PhotoField';
 import {
   FeedbackBanner,
   FieldGroup,
@@ -73,6 +76,9 @@ export const AdmitMemberPage: React.FC = () => {
   const [maQueQuan, setMaQueQuan] = useState(db.queQuan[0]?.maQueQuan ?? '');
   const [maNgheNghiep, setMaNgheNghiep] = useState(db.ngheNghiep[0]?.maNgheNghiep ?? '');
   const [diaChi, setDiaChi] = useState('');
+  const [anhChanDung, setAnhChanDung] = useState('');
+  /** Bản đang lưu trên máy chủ, khi nó đã khác bản lúc mình mở ra sửa. */
+  const [conflict, setConflict] = useState<ThanhVien | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(true);
   const [hasSyncedTreeId, setHasSyncedTreeId] = useState<string | null>(null);
@@ -84,6 +90,8 @@ export const AdmitMemberPage: React.FC = () => {
   const formCardRef = useRef<HTMLDivElement>(null);
   /** Đang sửa theo yêu cầu từ màn hình khác: xong việc thì quay lại đúng chỗ đó. */
   const returnAfterEditRef = useRef(false);
+  /** Phiên bản của hồ sơ lúc điền vào form. */
+  const editVersionRef = useRef<number | undefined>(undefined);
   const unsaved = useUnsaved<HTMLFormElement>([
     selectedTreeId,
     maThanhVienCu,
@@ -96,6 +104,7 @@ export const AdmitMemberPage: React.FC = () => {
     maQueQuan,
     maNgheNghiep,
     diaChi,
+    anhChanDung,
   ]);
   const skipAutoOtherParentRef = useRef(false);
   const fetchRequestIdRef = useRef(0);
@@ -304,6 +313,7 @@ export const AdmitMemberPage: React.FC = () => {
     setNgayPhatSinh(todayIso());
     setNgayGioSinh(`${todayIso()}T08:00`);
     setDiaChi('');
+    setAnhChanDung('');
     setMaQueQuan(db.queQuan[0]?.maQueQuan ?? '');
     setMaNgheNghiep(db.ngheNghiep[0]?.maNgheNghiep ?? '');
     setFieldErrors({});
@@ -317,7 +327,15 @@ export const AdmitMemberPage: React.FC = () => {
     if (goBack) window.history.back();
   };
 
+  /** Cha hoặc mẹ không phải là "thành viên cũ" của hồ sơ. */
+  const otherParentOf = (member: ThanhVien) => {
+    const anchor = membersInTree.find((m) => m.maThanhVien === member.maThanhVienCu);
+    if (!anchor) return '';
+    return (anchor.gioiTinh === 'Nam' ? member.maMe : member.maCha) ?? '';
+  };
+
   const handleStartEdit = (member: ThanhVien) => {
+    editVersionRef.current = member.phienBan;
     returnAfterEditRef.current = false;
     skipAutoOtherParentRef.current = true;
     setEditingMemberId(member.maThanhVien);
@@ -326,18 +344,7 @@ export const AdmitMemberPage: React.FC = () => {
     setSelectedTreeId(member.maCayGiaPha);
     setMaThanhVienCu(member.maThanhVienCu ?? '');
     setMaLoaiQuanHe(member.maLoaiQuanHe ?? db.loaiQuanHe[0]?.maLoaiQuanHe ?? 'LQH01');
-
-    const anchor = member.maThanhVienCu
-      ? membersInTree.find((m) => m.maThanhVien === member.maThanhVienCu)
-      : null;
-    const otherParentId =
-      anchor?.gioiTinh === 'Nam'
-        ? (member.maMe ?? '')
-        : anchor?.gioiTinh === 'Nữ'
-          ? (member.maCha ?? '')
-          : '';
-    setMaChaMeConLai(otherParentId);
-
+    setMaChaMeConLai(otherParentOf(member));
     setHoTen(member.hoTen);
     setGioiTinh(member.gioiTinh);
     setNgayGioSinh(member.ngayGioSinh.slice(0, 16));
@@ -345,11 +352,69 @@ export const AdmitMemberPage: React.FC = () => {
     setMaQueQuan(member.maQueQuan);
     setMaNgheNghiep(member.maNgheNghiep);
     setDiaChi(member.diaChi);
+    setAnhChanDung(member.anhChanDung ?? '');
     setFieldErrors({});
     setFeedback(null);
     unsaved.settle();
     // Đợi form chuyển sang hồ sơ vừa chọn rồi mới đặt con trỏ
     requestAnimationFrame(() => revealForm(formCardRef.current, 'input[name="hoTen"]'));
+  };
+
+  const reloadForm = (latest: ThanhVien) => {
+    const goBack = returnAfterEditRef.current;
+    handleStartEdit(latest);
+    returnAfterEditRef.current = goBack;
+  };
+
+  // Tải lại danh sách mới thấy hồ sơ đã khác: chưa gõ gì thì điền luôn bản mới vào form
+  useEffect(() => {
+    if (editingMember && editingMember.phienBan !== editVersionRef.current && !hasUnsaved()) {
+      reloadForm(editingMember);
+    }
+  }, [editingMember]);
+
+  /** Những mục mà bản đang lưu khác với bản trong form. */
+  const conflictRows = (latest: ThanhVien): ConflictRow[] => {
+    const nameOf = (id: string | null) =>
+      membersInTree.find((m) => m.maThanhVien === id)?.hoTen ?? '—';
+    const photo = (anh: string) =>
+      anh ? (
+        <AncestralAvatar hoTen={hoTen} gioiTinh={gioiTinh} trangThai="Còn sống" anh={anh} size="lg" />
+      ) : (
+        'Không có ảnh'
+      );
+    const otherParent = isChildRelation ? maChaMeConLai : '';
+    const fields: Array<[string, string, string, (value: string) => React.ReactNode]> = [
+      ['Thành viên cũ', latest.maThanhVienCu ?? '', anchorDisabled ? '' : maThanhVienCu, nameOf],
+      [
+        'Loại quan hệ',
+        latest.maLoaiQuanHe ?? '',
+        anchorDisabled ? '' : maLoaiQuanHe,
+        (id) => db.loaiQuanHe.find((r) => r.maLoaiQuanHe === id)?.tenLoaiQuanHe ?? '—',
+      ],
+      ['Cha/Mẹ còn lại', otherParentOf(latest), otherParent, nameOf],
+      ['Ngày phát sinh quan hệ', latest.ngayPhatSinh.slice(0, 10), ngayPhatSinh, formatDateVN],
+      ['Họ và tên', latest.hoTen, hoTen.trim(), (text) => text],
+      ['Giới tính', latest.gioiTinh, gioiTinh, (text) => text],
+      ['Ngày giờ sinh', latest.ngayGioSinh.slice(0, 16), ngayGioSinh, formatDateTimeVN],
+      [
+        'Quê quán',
+        latest.maQueQuan,
+        maQueQuan,
+        (id) => db.queQuan.find((q) => q.maQueQuan === id)?.tenQueQuan ?? '—',
+      ],
+      [
+        'Nghề nghiệp',
+        latest.maNgheNghiep,
+        maNgheNghiep,
+        (id) => db.ngheNghiep.find((n) => n.maNgheNghiep === id)?.tenNgheNghiep ?? '—',
+      ],
+      ['Địa chỉ', latest.diaChi, diaChi.trim(), (text) => text || 'Để trống'],
+      ['Ảnh chân dung', latest.anhChanDung ?? '', anhChanDung, photo],
+    ];
+    return fields
+      .filter(([, theirs, mine]) => theirs !== mine)
+      .map(([label, theirs, mine, show]) => ({ label, latest: show(theirs), mine: show(mine) }));
   };
 
   const handleDeleteMember = async (member: ThanhVien) => {
@@ -395,7 +460,11 @@ export const AdmitMemberPage: React.FC = () => {
     setFieldErrors(problems);
     setFeedback(null);
     if (Object.keys(problems).length > 0) return;
+    await save(editVersionRef.current);
+  };
 
+  const save = async (phienBan: number | undefined) => {
+    setConflict(null);
     setIsSubmitting(true);
 
     const basePayload = {
@@ -409,13 +478,21 @@ export const AdmitMemberPage: React.FC = () => {
       maQueQuan,
       maNgheNghiep,
       diaChi,
+      anhChanDung,
     };
 
     const res = editingMemberId
-      ? await updateMemberApi(editingMemberId, basePayload)
+      ? await updateMemberApi(editingMemberId, { ...basePayload, phienBan })
       : await createMemberApi(selectedTreeId, basePayload);
 
     setIsSubmitting(false);
+
+    if (res.hienTai) {
+      // Hai bên sửa giống hệt nhau thì không có gì để chọn
+      if (conflictRows(res.hienTai).length === 0) await save(res.hienTai.phienBan);
+      else setConflict(res.hienTai);
+      return;
+    }
 
     if (!res.ok) {
       if (res.networkError) setApiConnected(false);
@@ -453,6 +530,7 @@ export const AdmitMemberPage: React.FC = () => {
     setListPage(1);
     setHoTen('');
     setDiaChi('');
+    setAnhChanDung('');
     focusFirstField(formCardRef.current);
   };
 
@@ -530,6 +608,20 @@ export const AdmitMemberPage: React.FC = () => {
               : feedback.message
           }
           onClose={() => setFeedback(null)}
+        />
+      )}
+
+      {conflict && (
+        <MemberConflictDialog
+          name={conflict.hoTen}
+          rows={conflictRows(conflict)}
+          onTakeLatest={() => {
+            setConflict(null);
+            upsertMemberLocal(conflict);
+            reloadForm(conflict);
+          }}
+          onKeepMine={() => void save(conflict.phienBan)}
+          onClose={() => setConflict(null)}
         />
       )}
 
@@ -674,6 +766,18 @@ export const AdmitMemberPage: React.FC = () => {
               title="Thông tin cá nhân"
               className="grid grid-cols-1 items-start gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_0.85fr_1.25fr]"
             >
+              <div className="md:col-span-2 xl:col-span-4">
+                <PhotoField
+                  key={editingMemberId ?? 'moi'}
+                  value={anhChanDung}
+                  onChange={setAnhChanDung}
+                  hoTen={hoTen}
+                  gioiTinh={gioiTinh}
+                  trangThai={editingMember?.trangThai ?? 'Còn sống'}
+                  error={fieldErrors.anhChanDung}
+                />
+              </div>
+
               <Field className="md:col-span-2" label="Họ và tên" required error={fieldErrors.hoTen}>
                 <input
                   type="text"

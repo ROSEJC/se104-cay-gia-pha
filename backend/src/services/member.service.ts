@@ -109,6 +109,7 @@ export async function createMemberInTree(
         diaChi: resolved.diaChi,
         doi: resolved.doi,
         trangThai: 'Còn sống',
+        anhChanDung: input.anhChanDung ?? '',
       },
     });
   }));
@@ -159,6 +160,14 @@ export async function updateMemberById(
       });
     }
 
+    if (input.phienBan !== undefined && input.phienBan !== existing.phienBan) {
+      throw new AppError(
+        `Hồ sơ ${existing.hoTen} vừa được sửa ở nơi khác. Thay đổi của bạn chưa được lưu.`,
+        409,
+        { code: 'MEMBER_CHANGED', hienTai: existing }
+      );
+    }
+
     const [membersInTree, catalogs] = await Promise.all([
       tx.thanhVien.findMany({ where: { maCayGiaPha: existing.maCayGiaPha } }),
       loadCatalogs(tx, existing.maCayGiaPha),
@@ -190,6 +199,8 @@ export async function updateMemberById(
         maNgheNghiep: resolved.maNgheNghiep,
         diaChi: resolved.diaChi,
         doi: resolved.doi,
+        anhChanDung: input.anhChanDung,
+        phienBan: { increment: 1 },
       },
     });
 

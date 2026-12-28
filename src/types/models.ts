@@ -72,6 +72,10 @@ export interface ThanhVien {
   diaChi: string;
   doi: number; // >= 1
   trangThai: TrangThaiThanhVien;
+  /** Ảnh JPEG đã thu nhỏ dạng data URL; rỗng khi chưa có ảnh hoặc không được xem. */
+  anhChanDung?: string;
+  /** Tăng sau mỗi lần sửa; gửi lại khi lưu để máy chủ biết hồ sơ đã đổi chưa. */
+  phienBan?: number;
 }
 
 // 3. LOAIQUANHE

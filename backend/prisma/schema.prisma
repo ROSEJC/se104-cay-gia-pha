@@ -50,6 +50,10 @@ model ThanhVien {
   diaChi        String  @default("")
   doi           Int     @default(1)
   trangThai     String  @default("Còn sống")
+  /// Ảnh JPEG đã thu nhỏ, lưu dạng data URL; rỗng khi chưa có ảnh.
+  anhChanDung   String  @default("")
+  /// Tăng một sau mỗi lần sửa hồ sơ, để biết hồ sơ đã đổi từ lúc người dùng mở ra chưa.
+  phienBan      Int     @default(1)
 
   cayGiaPha        CayGiaPha   @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
   thanhVienCu      ThanhVien?  @relation("ThanhVienLienKetCu", fields: [maThanhVienCu], references: [maThanhVien])

@@ -23,6 +23,8 @@ export interface MemberRecord {
   diaChi: string;
   doi: number;
   trangThai: string;
+  anhChanDung?: string;
+  phienBan?: number;
 }
 
 export interface LoaiQuanHeRecord {
@@ -53,6 +55,7 @@ export interface CreateMemberPayload {
   maChaMeConLai?: string | null;
   maCha?: string | null;
   maMe?: string | null;
+  anhChanDung?: string;
 }
 
 export interface UpdateMemberPayload {
@@ -68,6 +71,9 @@ export interface UpdateMemberPayload {
   maChaMeConLai?: string | null;
   maCha?: string | null;
   maMe?: string | null;
+  anhChanDung?: string;
+  /** Phiên bản hồ sơ lúc người dùng mở ra sửa. */
+  phienBan?: number;
 }
 
 export interface ResolvedMemberWrite {

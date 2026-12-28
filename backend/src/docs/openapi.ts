@@ -445,7 +445,10 @@ export const openApiSpec = {
         tags: ['Members (MH03, MH05)'],
         summary: 'Cập nhật hồ sơ thành viên (RBAC write: tiep-nhan)',
         security: [{ bearerAuth: [] }],
-        responses: { '200': { description: 'Cập nhật thành công' } },
+        responses: {
+          '200': { description: 'Cập nhật thành công' },
+          '409': { description: 'Hồ sơ đã được sửa ở nơi khác (phienBan gửi lên đã cũ); data.hienTai là bản đang lưu' },
+        },
       },
       delete: {
         tags: ['Members (MH03, MH05)'],

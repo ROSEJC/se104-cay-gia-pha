@@ -139,10 +139,16 @@ export function describeTreeAccess(auth: AuthContext, access: TreeAccess) {
   };
 }
 
-/** Bỏ địa chỉ, ngày sinh của người còn sống; dùng khi hidesLivingDetails. */
+/** Bỏ địa chỉ, ngày sinh, ảnh chân dung của người còn sống; dùng khi hidesLivingDetails. */
 export function hidePrivateDetails<
-  T extends { trangThai: string; ngayGioSinh: string; ngayPhatSinh: string; diaChi: string },
+  T extends {
+    trangThai: string;
+    ngayGioSinh: string;
+    ngayPhatSinh: string;
+    diaChi: string;
+    anhChanDung?: string;
+  },
 >(member: T): T {
   if (member.trangThai === 'Đã mất') return member;
-  return { ...member, ngayGioSinh: '', ngayPhatSinh: '', diaChi: '' };
+  return { ...member, ngayGioSinh: '', ngayPhatSinh: '', diaChi: '', anhChanDung: '' };
 }

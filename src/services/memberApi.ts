@@ -7,6 +7,7 @@ export interface ApiErrorData {
   formErrors?: string[];
   details?: string[];
   references?: Record<string, number>;
+  hienTai?: ThanhVien;
 }
 
 export interface ApiActionResult<T = undefined> extends ActionResult<T> {
@@ -14,6 +15,8 @@ export interface ApiActionResult<T = undefined> extends ActionResult<T> {
   fieldErrors?: Record<string, string>;
   details?: string[];
   networkError?: boolean;
+  /** Hồ sơ đã bị sửa ở nơi khác (409): bản đang lưu trên máy chủ. */
+  hienTai?: ThanhVien;
   aborted?: boolean;
 }
 
@@ -28,9 +31,10 @@ export interface CreateMemberApiPayload {
   maThanhVienCu: string | null;
   maLoaiQuanHe: string | null;
   maChaMeConLai?: string | null;
+  anhChanDung: string;
 }
 
-export type UpdateMemberApiPayload = Partial<CreateMemberApiPayload>;
+export type UpdateMemberApiPayload = Partial<CreateMemberApiPayload> & { phienBan?: number };
 
 export interface DeletedMemberSummary {
   maThanhVien: string;
@@ -51,6 +55,7 @@ const FIELD_LABELS: Record<string, string> = {
   maChaMeConLai: 'Cha/Mẹ còn lại',
   maCha: 'Cha',
   maMe: 'Mẹ',
+  anhChanDung: 'Ảnh chân dung',
 };
 
 function parseErrorPayload(
@@ -131,6 +136,7 @@ export async function requestJson<T>(
       message: parsed.message,
       fieldErrors: parsed.fieldErrors,
       details: parsed.details,
+      hienTai: (res.data as ApiErrorData | undefined)?.hienTai,
     };
   }
 

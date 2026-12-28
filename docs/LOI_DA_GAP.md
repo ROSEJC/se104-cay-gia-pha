@@ -181,7 +181,16 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 | Z02 | Mất ngày 30 âm, năm nào tháng đó chỉ có 29 ngày thì giỗ bị đẩy sang mùng 1 tháng sau | Đổi âm sang dương luôn cộng đủ 30 ngày | Tháng thiếu thì lấy ngày cuối tháng (29) |
 | Z03 | Xóa người chỉ có thành tích vẫn được và mất luôn thành tích, dù hộp xóa ghi phải xóa thành tích trước | Kiểm tra trước khi xóa không đếm thành tích | Còn thành tích thì không cho xóa, thông báo ghi rõ số thành tích |
 
-## 12. Lưu ý khi nâng cấp
+## 12. Đợt 10: làm nốt hai chức năng còn thiếu
+
+| Mã | Lỗi | Nguyên nhân | Cách sửa |
+| :--- | :--- | :--- | :--- |
+| AA01 | Chưa lưu được ảnh chân dung thành viên (YC1) | Bảng `THANHVIEN` không có chỗ lưu ảnh | Thêm cột `anhChanDung`; trình duyệt cắt vuông, thu còn 320×320 rồi mới gửi. Ảnh người còn sống ẩn với người ngoài họ, giống địa chỉ và ngày sinh |
+| AA02 | Hai người cùng sửa một hồ sơ thì người lưu sau ghi đè người trước (YC10) | Máy chủ không biết hồ sơ đã đổi từ lúc mở ra sửa | Thêm cột `phienBan`, tăng sau mỗi lần sửa. Phiên bản gửi lên đã cũ thì không lưu, hiện bảng các mục khác nhau để người dùng chọn |
+
+## 13. Lưu ý khi nâng cấp
+
+- Migration `member_photo_and_version` chỉ thêm hai cột có giá trị mặc định, dữ liệu đang có giữ nguyên.
 
 - Sau migration `share_trees`, mọi cây đang có đều thành riêng tư. Chủ cây vào Quản lý đa phả hệ, bấm Chia sẻ để mời người hoặc bật công khai cho khách xem.
 
@@ -190,7 +199,6 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 - File sao lưu tạo trước đợt 2 vẫn khôi phục được: tham số nhận ngày áp dụng mặc định 01/01/2025, phiếu thưởng cũ được gắn với thành tích khi khớp duy nhất theo người nhận và định mức.
 - Bản sao lưu trên máy chủ nằm trong `BACKUP_DIR` và có chứa mật khẩu đã băm, nên không đưa thư mục này lên Git.
 
-## 13. Chưa làm
+## 14. Chưa làm
 
 - Báo cáo ghi ASP.NET và SQL Server, còn code dùng Express và SQLite. Nhóm cần chọn sửa báo cáo hay sửa code.
-- Chưa lưu ảnh chân dung thành viên.
