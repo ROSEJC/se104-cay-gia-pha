@@ -186,7 +186,9 @@ export function lunarToSolar(
   }
   const k = intPart(0.5 + (a11 - 2415021.076998695) / 29.530588853);
   const monthStart = getNewMoonDay(k + off, VN_TIMEZONE);
-  return jdToDate(monthStart + lunarDay - 1);
+  // Tháng thiếu chỉ có 29 ngày: ngày 30 lấy ngày cuối tháng, không tràn sang mùng 1 tháng sau
+  const monthLength = getNewMoonDay(k + off + 1, VN_TIMEZONE) - monthStart;
+  return jdToDate(monthStart + Math.min(lunarDay, monthLength) - 1);
 }
 
 export function solarIsoToLunar(isoDate: string): LunarDate | null {
@@ -225,22 +227,51 @@ export function daysUntilSolarDate(targetIso: string, fromDate = new Date()): nu
   return Math.round((targetMidnight.getTime() - fromMidnight.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+export function parseIsoToLocalDate(isoDate: string): Date {
+  const [y, m, d] = isoDate.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function toSolarIso(s: { day: number; month: number; year: number }): string {
+  return `${s.year}-${String(s.month).padStart(2, '0')}-${String(s.day).padStart(2, '0')}`;
+}
+
+/** Lễ giỗ đầu rơi vào năm âm lịch kế tiếp, không phải chính ngày mất. */
+export function firstAnniversaryAfterDeath(
+  lunarDay: number,
+  lunarMonth: number,
+  deathIso: string
+): string {
+  const dayAfter = parseIsoToLocalDate(deathIso);
+  dayAfter.setDate(dayAfter.getDate() + 1);
+  return getNextAnniversaryInfo(lunarDay, lunarMonth, dayAfter).solarIso;
+}
+
 export function getNextAnniversaryInfo(
   lunarDay: number,
   lunarMonth: number,
   fromDate = new Date()
 ): { solarIso: string; daysRemaining: number } {
-  const year = fromDate.getFullYear();
-  const candidates = [
-    solarDateForLunarInYear(lunarDay, lunarMonth, year),
-    solarDateForLunarInYear(lunarDay, lunarMonth, year + 1),
-  ];
-  for (const iso of candidates) {
-    const diff = daysUntilSolarDate(iso, fromDate);
-    if (diff >= 0) {
-      return { solarIso: iso, daysRemaining: diff };
-    }
+  const curLunar = solarToLunar(
+    fromDate.getDate(),
+    fromDate.getMonth() + 1,
+    fromDate.getFullYear()
+  );
+  const candidates = [curLunar.year - 1, curLunar.year, curLunar.year + 1]
+    .map((ly) => {
+      const solarIso = toSolarIso(lunarToSolar(lunarDay, lunarMonth, ly, false));
+      return {
+        solarIso,
+        daysRemaining: daysUntilSolarDate(solarIso, fromDate),
+      };
+    })
+    .filter((c) => c.daysRemaining >= 0)
+    .sort((a, b) => a.daysRemaining - b.daysRemaining);
+
+  if (candidates.length > 0) {
+    return candidates[0];
   }
-  const fallback = candidates[1];
-  return { solarIso: fallback, daysRemaining: daysUntilSolarDate(fallback, fromDate) };
+
+  const fallbackIso = toSolarIso(lunarToSolar(lunarDay, lunarMonth, curLunar.year + 1, false));
+  return { solarIso: fallbackIso, daysRemaining: daysUntilSolarDate(fallbackIso, fromDate) };
 }
